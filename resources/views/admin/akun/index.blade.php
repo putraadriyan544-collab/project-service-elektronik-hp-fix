@@ -88,17 +88,26 @@
                         <th class="px-4 py-3">Peran</th>
                         <th class="px-4 py-3">Jabatan Teknisi</th>
                         <th class="px-4 py-3">No. WhatsApp</th>
+                        <th class="px-4 py-3">Status Akun</th>
                         <th class="px-4 py-3">Status Password</th>
+                        <th class="px-4 py-3">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant">
                     @forelse ($akuns as $akun)
                         <tr>
-                            <td class="px-4 py-3 font-semibold">{{ $akun->name }}</td>
+                            <td class="px-4 py-3 font-semibold {{ ! $akun->is_active ? 'text-on-surface-variant line-through' : '' }}">{{ $akun->name }}</td>
                             <td class="px-4 py-3 font-mono text-xs">{{ $akun->email }}</td>
                             <td class="px-4 py-3 capitalize">{{ $akun->roles->first()?->name ?? '—' }}</td>
                             <td class="px-4 py-3">{{ $akun->jabatan?->label() ?? '—' }}</td>
                             <td class="px-4 py-3">{{ $akun->whatsapp ?? '—' }}</td>
+                            <td class="px-4 py-3 text-xs">
+                                @if ($akun->is_active)
+                                    <x-status-badge variant="success" icon="check_circle" label="Aktif" />
+                                @else
+                                    <x-status-badge variant="error" icon="block" label="Nonaktif" />
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-xs">
                                 @if ($akun->must_change_password)
                                     <span class="text-warning font-semibold">Wajib Ganti</span>
@@ -106,10 +115,19 @@
                                     <span class="text-success font-semibold">Aktif</span>
                                 @endif
                             </td>
+                            <td class="px-4 py-3">
+                                <form method="POST" action="{{ route('admin.akun.toggle-status', $akun) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="text-xs font-semibold {{ $akun->is_active ? 'text-error hover:underline' : 'text-primary hover:underline' }}">
+                                        {{ $akun->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-6 text-center text-sm text-on-surface-variant">Belum ada akun teknisi atau pelanggan.</td>
+                            <td colspan="8" class="px-4 py-6 text-center text-sm text-on-surface-variant">Belum ada akun teknisi atau pelanggan.</td>
                         </tr>
                     @endforelse
                 </tbody>

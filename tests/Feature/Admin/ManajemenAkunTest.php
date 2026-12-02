@@ -3,6 +3,8 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\JabatanTeknisi;
+use App\Enums\KategoriServis;
+use App\Models\TipeHp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -89,5 +91,69 @@ class ManajemenAkunTest extends TestCase
         $teknisi = User::factory()->teknisi()->create();
 
         $this->actingAs($teknisi)->post(route('admin.akun.store'), [])->assertForbidden();
+    }
+
+    public function test_admin_can_toggle_akun_status_and_inactive_user_cannot_login_or_be_selected_for_servis(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $teknisi = User::factory()->teknisi()->create(['name' => 'Teknisi Nonaktif']);
+        $pelanggan = User::factory()->pelanggan()->create(['name' => 'Pelanggan Nonaktif']);
+        $teknisiAktif = User::factory()->teknisi()->create(['name' => 'Teknisi Aktif']);
+        $pelangganAktif = User::factory()->pelanggan()->create(['name' => 'Pelanggan Aktif']);
+        $tipeHp = TipeHp::factory()->create();
+
+        // Admin menonaktifkan teknisi dan pelanggan
+        $this->actingAs($admin)->patch(route('admin.akun.toggle-status', $teknisi))->assertRedirect();
+        $this->actingAs($admin)->patch(route('admin.akun.toggle-status', $pelanggan))->assertRedirect();
+
+        $this->assertFalse($teknisi->fresh()->is_active);
+        $this->assertFalse($pelanggan->fresh()->is_active);
+
+        // Akun admin lain tidak boleh dinonaktifkan lewat endpoint ini
+        $adminLain = User::factory()->admin()->create();
+        $this->actingAs($admin)->patch(route('admin.akun.toggle-status', $adminLain))->assertForbidden();
+
+        // Akun nonaktif tidak bisa login
+        auth()->logout();
+        $this->post('/login', [
+            'email' => $teknisi->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Pada halaman penerimaan servis, akun nonaktif tidak muncul
+        $this->actingAs($admin)
+            ->get(route('admin.servis.create'))
+            ->assertOk()
+            ->assertSee('Teknisi Aktif')
+            ->assertSee('Pelanggan Aktif')
+            ->assertDontSee('Teknisi Nonaktif')
+            ->assertDontSee('Pelanggan Nonaktif');
+
+        // POST penerimaan servis dengan pelanggan/teknisi nonaktif ditolak server
+        $this->actingAs($admin)
+            ->post(route('admin.servis.store'), [
+                'tipe_hp_id' => $tipeHp->id,
+                'pelanggan_mode' => 'existing',
+                'pelanggan_id' => $pelanggan->id,
+                'teknisi_id' => $teknisi->id,
+                'kategori' => KategoriServis::Ringan->value,
+                'keluhan' => 'Mati total',
+                'kondisi_awal' => 'Mulus',
+                'estimasi_diagnosa_at' => now()->addDay()->toDateString(),
+                'estimasi_perbaikan_at' => now()->addDays(2)->toDateString(),
+            ])
+            ->assertSessionHasErrors(['pelanggan_id', 'teknisi_id']);
+
+        // Aktifkan kembali -> bisa login lagi
+        $this->actingAs($admin)->patch(route('admin.akun.toggle-status', $teknisi))->assertRedirect();
+        $this->assertTrue($teknisi->fresh()->is_active);
+
+        auth()->logout();
+        $this->post('/login', [
+            'email' => $teknisi->email,
+            'password' => 'password',
+        ])->assertRedirect();
+        $this->assertAuthenticatedAs($teknisi);
     }
 }

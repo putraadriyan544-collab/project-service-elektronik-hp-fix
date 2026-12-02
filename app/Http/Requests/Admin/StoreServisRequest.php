@@ -77,15 +77,15 @@ class StoreServisRequest extends FormRequest
 
                 if ($this->input('pelanggan_mode') === 'existing' && $this->filled('pelanggan_id')) {
                     $pelanggan = User::find($this->integer('pelanggan_id'));
-                    if ($pelanggan && ! $pelanggan->hasRole('pelanggan')) {
-                        $validator->errors()->add('pelanggan_id', 'Akun yang dipilih bukan pelanggan.');
+                    if ($pelanggan && (! $pelanggan->hasRole('pelanggan') || ! $pelanggan->is_active)) {
+                        $validator->errors()->add('pelanggan_id', 'Akun pelanggan tidak valid atau sedang nonaktif.');
                     }
                 }
 
                 if ($this->filled('teknisi_id')) {
                     $teknisi = User::find($this->integer('teknisi_id'));
-                    if ($teknisi && ! $teknisi->hasRole('teknisi')) {
-                        $validator->errors()->add('teknisi_id', 'Akun yang dipilih bukan teknisi.');
+                    if ($teknisi && (! $teknisi->hasRole('teknisi') || ! $teknisi->is_active)) {
+                        $validator->errors()->add('teknisi_id', 'Akun teknisi tidak valid atau sedang nonaktif.');
                     }
                 }
             },

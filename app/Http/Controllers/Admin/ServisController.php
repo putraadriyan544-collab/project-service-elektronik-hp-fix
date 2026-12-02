@@ -68,8 +68,8 @@ class ServisController extends Controller
             ->orderBy('nama')
             ->get();
 
-        $pelanggans = User::role('pelanggan')->orderBy('name')->get(['id', 'name', 'email', 'whatsapp']);
-        $teknisis = User::role('teknisi')->orderBy('name')->get(['id', 'name', 'jabatan']);
+        $pelanggans = User::role('pelanggan')->active()->orderBy('name')->get(['id', 'name', 'email', 'whatsapp']);
+        $teknisis = User::role('teknisi')->active()->orderBy('name')->get(['id', 'name', 'jabatan']);
 
         return view('admin.servis.create', [
             'platforms' => $platforms,

@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\StokMutasiController;
 use App\Http\Controllers\Admin\StokPenggantiController;
 use App\Http\Controllers\Admin\StrukAwalController;
 use App\Http\Controllers\Admin\TipeHpController;
+use App\Http\Controllers\Admin\ToggleAkunStatusController;
 use App\Http\Controllers\Admin\ToggleMerkStatusController;
 use App\Http\Controllers\Admin\WakiliPelangganController;
 use App\Http\Controllers\DashboardRedirectController;
@@ -99,6 +100,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         });
 
         Route::resource('akun', AkunController::class)->only(['index', 'store', 'update']);
+        Route::patch('/akun/{akun}/toggle-status', ToggleAkunStatusController::class)->name('akun.toggle-status');
 
         Route::get('/kategori-hp', [KategoriHpController::class, 'index'])->name('kategori-hp.index');
         Route::resource('merks', MerkController::class)->only(['store', 'update']);

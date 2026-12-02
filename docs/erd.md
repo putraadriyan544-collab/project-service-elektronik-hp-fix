@@ -67,6 +67,7 @@ erDiagram
      - `email_verified_at` (`timestamp`, nullable)
      - `password` (`varchar(255)`, not null)
      - `must_change_password` (`boolean`, default `false`)
+     - `is_active` (`boolean`, default `true`) — status aktif/nonaktif akun (nonaktif tidak bisa login dan tidak muncul di penerimaan unit)
      - `remember_token` (`varchar(100)`, nullable)
      - `created_at`, `updated_at` (`timestamp`, nullable)
    - Kolom tambahan yang direncanakan (migration baru):
