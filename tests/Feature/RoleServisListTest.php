@@ -70,4 +70,27 @@ class RoleServisListTest extends TestCase
             ->assertSee('SRV-TAB-SELESAI')
             ->assertDontSee('SRV-TAB-DIAG');
     }
+
+    public function test_teknisi_dashboard_dapat_difilter_per_tab_kategori_tahap(): void
+    {
+        $teknisiA = User::factory()->teknisi()->create();
+        $teknisiB = User::factory()->teknisi()->create();
+
+        Servis::factory()->create(['kode_service' => 'SRV-TEK-DIAG', 'teknisi_id' => $teknisiA->id, 'tahap' => TahapServis::Diagnosa]);
+        Servis::factory()->create(['kode_service' => 'SRV-TEK-QC', 'teknisi_id' => $teknisiA->id, 'tahap' => TahapServis::Qc]);
+        Servis::factory()->create(['kode_service' => 'SRV-TEK-LAIN', 'teknisi_id' => $teknisiB->id, 'tahap' => TahapServis::Diagnosa]);
+
+        $this->actingAs($teknisiA)
+            ->get(route('teknisi.dashboard', ['tahap' => TahapServis::Diagnosa->value]))
+            ->assertOk()
+            ->assertSee('SRV-TEK-DIAG')
+            ->assertDontSee('SRV-TEK-QC')
+            ->assertDontSee('SRV-TEK-LAIN');
+
+        $this->actingAs($teknisiA)
+            ->get(route('teknisi.dashboard', ['tahap' => TahapServis::Qc->value]))
+            ->assertOk()
+            ->assertSee('SRV-TEK-QC')
+            ->assertDontSee('SRV-TEK-DIAG');
+    }
 }
